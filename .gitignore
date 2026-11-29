@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+npm-debug.log*
+.turbo/
+
+# Runtime data (projects, chunks, exports, sqlite db)
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Secrets & local config
+.env
+.env.local
+*.key
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Build artifacts
+*.zip
+dist/
+build/
+tsconfig.tsbuildinfo
+frontend/package-lock.json

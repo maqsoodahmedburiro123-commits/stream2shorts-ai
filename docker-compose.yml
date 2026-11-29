@@ -1,0 +1,35 @@
+services:
+  api:
+    build: .
+    container_name: s2s-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - s2s-data:/data
+    environment:
+      - S2S_DATA_DIR=/data
+      # Optional keys - or set them later in the web UI (Keys page):
+      # - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      # - PEXELS_API_KEY=${PEXELS_API_KEY}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: s2s-web
+    ports:
+      - "3000:3000"
+    environment:
+      - API_PROXY_URL=http://api:8000
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  s2s-data:

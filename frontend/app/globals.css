@@ -1,0 +1,60 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-image:
+    radial-gradient(1000px 500px at 20% -10%, rgba(124, 58, 237, 0.16), transparent 60%),
+    radial-gradient(800px 400px at 90% 0%, rgba(163, 230, 53, 0.06), transparent 60%);
+  background-attachment: fixed;
+}
+
+@layer components {
+  .card {
+    @apply bg-card border border-edge rounded-3xl p-4;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3.5 font-semibold
+      transition active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none
+      select-none text-base min-h-[52px];
+  }
+  .btn-primary {
+    @apply btn bg-grape hover:bg-grape2 text-white shadow-lg shadow-grape/30;
+  }
+  .btn-lime {
+    @apply btn bg-lime text-black hover:brightness-110 shadow-lg shadow-lime/20;
+  }
+  .btn-ghost {
+    @apply btn bg-card border border-edge text-ink hover:border-grape;
+  }
+  .btn-danger {
+    @apply btn bg-red-500/15 border border-red-500/40 text-red-300 hover:bg-red-500/25;
+  }
+  .input {
+    @apply w-full bg-black/40 border border-edge rounded-2xl px-4 py-3.5 text-ink
+      placeholder:text-mute focus:outline-none focus:border-grape min-h-[52px];
+  }
+  .label {
+    @apply text-sm font-medium text-mute mb-1.5 block;
+  }
+  .chip {
+    @apply inline-flex items-center rounded-full border border-edge bg-black/30 px-3 py-1
+      text-xs font-medium text-mute;
+  }
+  .select {
+    @apply input appearance-none pr-8 bg-no-repeat;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2710%27%20height%3D%276%27%20viewBox%3D%270%200%2010%206%27%3E%3Cpath%20fill%3D%27%239a93b5%27%20d%3D%27M0%200l5%206%205-6z%27%2F%3E%3C%2Fsvg%3E");
+    background-position: right 1rem center;
+  }
+}
+
+.progress-track {
+  @apply w-full h-2.5 rounded-full bg-black/50 overflow-hidden;
+}
+.progress-fill {
+  @apply h-full rounded-full bg-gradient-to-r from-grape to-grape2 transition-all duration-500;
+}

@@ -1,0 +1,15 @@
+# Stream2Shorts AI backend requirements - local-first, no paid API required
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+yt-dlp>=2024.10.0
+numpy>=1.26
+Pillow>=10.3
+pydantic>=2.7
+
+# Optional but recommended (auto-detected, app degrades gracefully without them):
+# faster-whisper  -> local speech transcription with word timestamps
+# opencv-python-headless -> motion/scene analysis (fallback: ffmpeg scene filter)
+faster-whisper>=1.0; python_version >= "3.9"
+opencv-python-headless>=4.9
+requests>=2.31
