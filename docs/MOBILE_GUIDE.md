@@ -11,6 +11,11 @@ docker compose up -d --build
 ```
 
 **Manual:**
+
+- **Windows (easiest):** double-click `start-windows.bat` in the repo folder — it starts both servers for you.
+- **Windows PowerShell:** run commands one per line (PowerShell 5.1 does not support `&&`) — see the README Quick Start.
+- **Linux / macOS:**
+
 ```bash
 # terminal 1
 cd backend && pip install -r requirements.txt

@@ -46,15 +46,47 @@ Every stage persists its progress — **close the tab, cancel, or crash: the job
 
 ## Quick start (PC + phone)
 
+### Windows — easiest way (one click)
+
+Clone or download the repo, then **double-click [`start-windows.bat`](start-windows.bat)**.
+It checks Python/Node/FFmpeg, creates the venv, installs everything (first run only) and opens the backend + frontend in two separate windows:
+
+- UI: `http://localhost:3000` (browser opens automatically)
+- API docs: `http://localhost:8000/docs`
+
+### Windows PowerShell (manual, one command per line)
+
+PowerShell 5.1 does **not** support `&&` — run these one at a time:
+
+```powershell
+git clone https://github.com/maqsoodahmedburiro123-commits/stream2shorts-ai.git
+cd stream2shorts-ai
+
+# Terminal 1 - backend (needs Python 3.10+ and FFmpeg)
+cd backend
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+```powershell
+# Terminal 2 - frontend (needs Node 18+)
+cd stream2shorts-ai\frontend
+npm install
+npm run dev
+```
+
+### macOS / Linux
+
 ```bash
 git clone https://github.com/maqsoodahmedburiro123-commits/stream2shorts-ai.git
 cd stream2shorts-ai
 
-# Backend (needs Python 3.10+ and FFmpeg)
+# Terminal 1 - backend (needs Python 3.10+ and FFmpeg)
 cd backend && pip install -r requirements.txt
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 
-# Frontend (needs Node 18+)
+# Terminal 2 - frontend (needs Node 18+)
 cd ../frontend && npm install && npm run dev
 ```
 
