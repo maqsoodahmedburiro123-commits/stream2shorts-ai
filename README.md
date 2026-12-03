@@ -56,7 +56,12 @@ It checks Python/Node/FFmpeg, creates the venv, installs everything (first run o
 
 ### Windows PowerShell (manual, one command per line)
 
-PowerShell 5.1 does **not** support `&&` — run these one at a time:
+PowerShell 5.1 does **not** support `&&` — run these one at a time.
+
+> **Three common first-run errors:**
+> - `npm.ps1 cannot be loaded ... running scripts is disabled` → run this once, press Y: `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`
+> - `Could not read package.json` → you are not inside the project folder — `cd` into `stream2shorts-ai\backend` or `stream2shorts-ai\frontend` first
+> - `'next' is not recognized` → `node_modules` missing — run `npm install` inside the frontend folder first
 
 ```powershell
 git clone https://github.com/maqsoodahmedburiro123-commits/stream2shorts-ai.git
