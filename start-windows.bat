@@ -1,1 +1,54 @@
-@echo off\r\nsetlocal\r\nREM ============================================================\r\nREM  Stream2Shorts AI - Windows one-click launcher\r\nREM  Double-click this file. Backend + frontend start in two\r\nREM  separate windows. Keep both windows open while using.\r\nREM  Band karne ke liye: dono windows close karein.\r\nREM ============================================================\r\n\r\ncd /d "%~dp0"\r\n\r\necho.\r\necho ============================================\r\necho   Stream2Shorts AI - starting...\r\necho ============================================\r\necho.\r\n\r\nREM ---- Checks ---------------------------------------------------\r\nwhere python >nul 2>nul\r\nif errorlevel 1 (echo [ERROR] Python nahi mila. Install karein: winget install Python.Python.3.12 & pause & exit /b 1)\r\nwhere node >nul 2>nul\r\nif errorlevel 1 (echo [ERROR] Node.js nahi mila. Install karein: winget install OpenJS.NodeJS.LTS & pause & exit /b 1)\r\nwhere ffmpeg >nul 2>nul\r\nif errorlevel 1 (echo [WARNING] FFmpeg nahi mila - video processing kaam nahi karegi. Install karein: winget install Gyan.FFmpeg & echo.)\r\n\r\nREM ---- Backend setup (one time) ---------------------------------\r\nif not exist "backend\\.venv\\Scripts\\python.exe" (echo One-time setup: backend ban raha hai, 5-10 min - sirf pehli dafa... & python -m venv backend\\.venv & "backend\\.venv\\Scripts\\python.exe" -m pip install --upgrade pip --quiet & "backend\\.venv\\Scripts\\python.exe" -m pip install -r backend\\requirements.txt)\r\n\r\nREM ---- Start backend + frontend in separate windows -------------\r\necho Backend start ho raha hai (window 1)...\r\nstart "Stream2Shorts Backend" cmd /k "cd /d %~dp0backend && .venv\\Scripts\\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000"\r\n\r\necho Frontend start ho raha hai (window 2, pehli dafa me 2-4 min)...\r\nstart "Stream2Shorts Frontend" cmd /k "cd /d %~dp0frontend && npm install --no-audit --no-fund && npm run dev"\r\n\r\nREM ---- Open browser once frontend boots -------------------------\r\nstart "" cmd /c "timeout /t 25 /nobreak >nul && start http://localhost:3000"\r\n\r\necho.\r\necho ============================================\r\necho   READY!\r\necho   UI (is PC par):  http://localhost:3000\r\necho   API docs:        http://localhost:8000/docs\r\necho.\r\necho   Phone se chalane ke liye (same Wi-Fi):\r\necho     1. Dono windows open rakhein\r\necho     2. Phone browser me kholen:  http://PC-IP:3000\r\necho     3. PC-IP pata karein: cmd me "ipconfig" chalayen,\r\necho        "IPv4 Address" wala number (misal: 192.168.1.23)\r\necho ============================================\r\necho.\r\necho Ye window ab band kar saktay hain (dusri 2 windows chal rahi hain).\r\ntimeout /t 8 >nul\r\nendlocal\r\n
+@echo off
+setlocal
+REM ============================================================
+REM  Stream2Shorts AI - Windows one-click launcher
+REM  Double-click this file. Backend + frontend start in two
+REM  separate windows. Keep both windows open while using.
+REM  Band karne ke liye: dono windows close karein.
+REM ============================================================
+
+cd /d "%~dp0"
+
+echo.
+echo ============================================
+echo   Stream2Shorts AI - starting...
+echo ============================================
+echo.
+
+REM ---- Checks ---------------------------------------------------
+where python >nul 2>nul
+if errorlevel 1 (echo [ERROR] Python nahi mila. Install karein: winget install Python.Python.3.12 & pause & exit /b 1)
+where node >nul 2>nul
+if errorlevel 1 (echo [ERROR] Node.js nahi mila. Install karein: winget install OpenJS.NodeJS.LTS & pause & exit /b 1)
+where ffmpeg >nul 2>nul
+if errorlevel 1 (echo [WARNING] FFmpeg nahi mila - video processing kaam nahi karegi. Install karein: winget install Gyan.FFmpeg & echo.)
+
+REM ---- Backend setup (one time) ---------------------------------
+if not exist "backend\.venv\Scripts\python.exe" (echo One-time setup: backend ban raha hai, 5-10 min - sirf pehli dafa... & python -m venv backend\.venv & "backend\.venv\Scripts\python.exe" -m pip install --upgrade pip --quiet & "backend\.venv\Scripts\python.exe" -m pip install -r backend\requirements.txt)
+
+REM ---- Start backend + frontend in separate windows -------------
+echo Backend start ho raha hai (window 1)...
+start "Stream2Shorts Backend" cmd /k "cd /d %~dp0backend && .venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+echo Frontend start ho raha hai (window 2, pehli dafa me 2-4 min)...
+start "Stream2Shorts Frontend" cmd /k "cd /d %~dp0frontend && npm install --no-audit --no-fund && npm run dev"
+
+REM ---- Open browser once frontend boots -------------------------
+start "" cmd /c "timeout /t 25 /nobreak >nul && start http://localhost:3000"
+
+echo.
+echo ============================================
+echo   READY!
+echo   UI (is PC par):  http://localhost:3000
+echo   API docs:        http://localhost:8000/docs
+echo.
+echo   Phone se chalane ke liye (same Wi-Fi):
+echo     1. Dono windows open rakhein
+echo     2. Phone browser me kholen:  http://PC-IP:3000
+echo     3. PC-IP pata karein: cmd me "ipconfig" chalayen,
+echo        "IPv4 Address" wala number (misal: 192.168.1.23)
+echo ============================================
+echo.
+echo Ye window ab band kar saktay hain (dusri 2 windows chal rahi hain).
+timeout /t 8 >nul
+endlocal
