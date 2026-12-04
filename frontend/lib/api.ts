@@ -80,6 +80,31 @@ export interface Project {
   created_at?: number;
 }
 
+export interface DriveInfo {
+  path: string;
+  free_gb: number;
+  total_gb: number;
+}
+
+export interface StorageInfo {
+  current: string;
+  source: string;
+  free_gb: number | null;
+  drives: DriveInfo[];
+  default_dir: string;
+  notice: string;
+}
+
+export interface StorageUpdateResult {
+  ok: boolean;
+  path: string;
+  moved_items: number;
+  env_file_written?: boolean;
+  setx_done?: boolean | null;
+  restart_required: boolean;
+  message?: string;
+}
+
 async function j<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let detail = res.statusText;
@@ -168,6 +193,12 @@ export const api = {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(values),
     }).then(j<Record<string, unknown>>),
+  getStorage: () => fetch('/api/storage').then(j<StorageInfo>),
+  saveStorage: (path: string, moveData: boolean) =>
+    fetch('/api/storage', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path, move_data: moveData }),
+    }).then(j<StorageUpdateResult>),
   getKeys: () => fetch('/api/keys').then(j<{
     gemini_api_key: string | null; pexels_api_key: string | null;
     gemini_from_env: boolean; pexels_from_env: boolean; note: string;

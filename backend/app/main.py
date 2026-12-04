@@ -6,7 +6,9 @@ filesystem); optional Gemini / Pexels keys are stored locally only.
 from __future__ import annotations
 
 import logging
+import os
 import shutil
+import subprocess
 import time
 from pathlib import Path
 from typing import Optional
@@ -20,7 +22,7 @@ from .job_store import JobStore
 from .pipeline import chunk_manager, downloader, hooks as hooks_mod, media_probe
 from .pipeline.thumbnail import generate as generate_thumb
 from .schemas import (CreateProjectRequest, KeysRequest, QCRequest, RenderRequest,
-                      SettingsUpdate, YouTubeRequest)
+                      SettingsUpdate, StorageUpdateRequest, YouTubeRequest)
 from .security import (RateLimiter, SecurityError, safe_join, validate_upload,
                        validate_youtube_url, ff_filter_path)
 
@@ -466,6 +468,166 @@ def set_keys(req: KeysRequest):
         else:
             store.set_kv("pexels_api_key", req.pexels_api_key.strip())
     return get_keys()
+
+
+# ------------------------------------------------------------------- storage
+def _drive_list() -> list[dict]:
+    """Free/total space per drive (Windows) or root (Linux/macOS)."""
+    drives = []
+    if os.name == "nt":
+        import string
+        for letter in string.ascii_uppercase:
+            root = f"{letter}:\\"
+            if os.path.exists(root):
+                try:
+                    u = shutil.disk_usage(root)
+                    drives.append({"path": root,
+                                   "free_gb": round(u.free / 1024**3, 1),
+                                   "total_gb": round(u.total / 1024**3, 1)})
+                except OSError:
+                    continue
+    else:
+        try:
+            u = shutil.disk_usage("/")
+            drives.append({"path": "/",
+                           "free_gb": round(u.free / 1024**3, 1),
+                           "total_gb": round(u.total / 1024**3, 1)})
+        except OSError:
+            pass
+    return drives
+
+
+def _env_file() -> Path:
+    """backend/.env - read/written so the chosen storage survives restarts."""
+    return Path(__file__).resolve().parents[1] / ".env"
+
+
+def _env_file_value(key: str) -> str:
+    envp = _env_file()
+    if not envp.exists():
+        return ""
+    for line in envp.read_text(encoding="utf-8", errors="ignore").splitlines():
+        s = line.strip()
+        if s.startswith(f"{key}="):
+            return s.split("=", 1)[1].strip().strip('"').strip("'")
+    return ""
+
+
+def _write_env_value(key: str, value: str) -> bool:
+    envp = _env_file()
+    lines = envp.read_text(encoding="utf-8", errors="ignore").splitlines() if envp.exists() else []
+    out, found = [], False
+    for line in lines:
+        if line.strip().startswith(f"{key}="):
+            out.append(f"{key}={value}")
+            found = True
+        else:
+            out.append(line)
+    if not found:
+        out.append(f"{key}={value}")
+    try:
+        envp.write_text("\n".join(out) + "\n", encoding="utf-8")
+        return True
+    except OSError:
+        return False
+
+
+@app.get("/api/storage")
+def storage_info():
+    """Current storage location, how it was set, and free space per drive."""
+    free_gb = None
+    try:
+        free_gb = round(shutil.disk_usage(config.DATA_DIR).free / 1024**3, 1)
+    except OSError:
+        pass
+    if os.environ.get("S2S_DATA_DIR"):
+        source = "environment variable"
+    elif _env_file_value("S2S_DATA_DIR"):
+        source = ".env file"
+    else:
+        source = "default (repo/data)"
+    return {
+        "current": str(config.DATA_DIR),
+        "source": source,
+        "free_gb": free_gb,
+        "drives": _drive_list(),
+        "default_dir": str(config.REPO_ROOT / "data"),
+        "notice": config.COPYRIGHT_NOTICE,
+    }
+
+
+@app.post("/api/storage")
+def storage_update(req: StorageUpdateRequest, request: Request):
+    """Pick a new storage folder, optionally copy existing data into it.
+
+    The choice is persisted (Windows user env var via setx + backend/.env) and
+    takes effect the next time the backend starts. The running process keeps
+    using the old folder until then - SQLite handles must not move under it.
+    """
+    rate_limit(request, "storage")
+    raw = req.path.strip().strip('"').strip("'")
+    if not raw:
+        raise HTTPException(400, "Please enter a folder path.")
+    new_dir = Path(raw).expanduser()
+    if not new_dir.is_absolute():
+        raise HTTPException(400, "Please enter a full path, e.g. D:\\Stream2ShortsData")
+    try:
+        new_dir = new_dir.resolve()
+    except OSError as exc:
+        raise HTTPException(400, f"Cannot use this path: {exc}")
+    old_dir = Path(config.DATA_DIR).resolve()
+    if new_dir == old_dir:
+        return {"ok": True, "path": str(new_dir), "moved_items": 0,
+                "setx_done": None, "restart_required": False,
+                "message": "This folder is already the storage location.",
+                "notice": config.COPYRIGHT_NOTICE}
+    if old_dir in new_dir.parents or new_dir in old_dir.parents:
+        raise HTTPException(400, "Choose a folder outside the current data folder.")
+    busy = [p["id"] for p in store.list_projects() if worker.workers_alive(p["id"])]
+    if busy:
+        raise HTTPException(409, "A job is still running. Cancel it or let it finish, then try again.")
+    try:
+        new_dir.mkdir(parents=True, exist_ok=True)
+        probe = new_dir / ".s2s_write_test"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+    except OSError as exc:
+        raise HTTPException(400, f"Cannot use this folder: {exc}")
+
+    moved = 0
+    if req.move_data and old_dir.exists():
+        for item in old_dir.iterdir():
+            target = new_dir / item.name
+            try:
+                if item.is_dir():
+                    shutil.copytree(item, target, dirs_exist_ok=True)
+                else:
+                    shutil.copy2(item, target)
+                moved += 1
+            except OSError:
+                continue
+
+    env_written = _write_env_value("S2S_DATA_DIR", str(new_dir))
+    setx_done = None
+    if os.name == "nt":
+        try:
+            r = subprocess.run(["setx", "S2S_DATA_DIR", str(new_dir)],
+                               capture_output=True, text=True, timeout=20)
+            setx_done = r.returncode == 0
+        except Exception:
+            setx_done = False
+
+    return {
+        "ok": True,
+        "path": str(new_dir),
+        "moved_items": moved,
+        "env_file_written": env_written,
+        "setx_done": setx_done,
+        "restart_required": True,
+        "message": ("Storage saved. Close both app windows and run start-windows.bat "
+                    f"again - the app will then write into {new_dir}."),
+        "notice": config.COPYRIGHT_NOTICE,
+    }
 
 
 # -------------------------------------------------------------------- helper

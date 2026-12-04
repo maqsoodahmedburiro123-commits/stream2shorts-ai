@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api, Project } from '@/lib/api';
+import { api, Project, StorageInfo } from '@/lib/api';
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<Record<string, string | number>>({});
@@ -9,9 +9,19 @@ export default function SettingsPage() {
   const [saved, setSaved] = useState(false);
   const [info, setInfo] = useState('');
 
+  const [storage, setStorage] = useState<StorageInfo | null>(null);
+  const [newPath, setNewPath] = useState('');
+  const [moveData, setMoveData] = useState(false);
+  const [storageMsg, setStorageMsg] = useState('');
+  const [storageErr, setStorageErr] = useState(false);
+  const [storageBusy, setStorageBusy] = useState(false);
+
   useEffect(() => {
     api.getSettings().then((s) => setSettings(s as Record<string, string | number>)).catch(() => {});
     api.listProjects().then(setProjects).catch(() => {});
+    api.getStorage()
+      .then((s) => { setStorage(s); setNewPath(s.current); })
+      .catch(() => {});
   }, []);
 
   async function save() {
@@ -23,6 +33,25 @@ export default function SettingsPage() {
     await api.saveSettings(payload);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
+  }
+
+  async function saveStorage() {
+    setStorageBusy(true);
+    setStorageErr(false);
+    setStorageMsg('');
+    try {
+      const r = await api.saveStorage(newPath.trim(), moveData);
+      setStorageMsg(r.message || 'Storage saved.');
+      try {
+        const s = await api.getStorage();
+        setStorage(s);
+      } catch { /* keep old info */ }
+    } catch (e) {
+      setStorageErr(true);
+      setStorageMsg(e instanceof Error ? e.message : 'Could not save the storage location.');
+    } finally {
+      setStorageBusy(false);
+    }
   }
 
   async function purgeChunks(pid: string) {
@@ -38,6 +67,11 @@ export default function SettingsPage() {
   }
 
   const set = (k: string, v: string | number) => setSettings((s) => ({ ...s, [k]: v }));
+
+  function suggestDrive(root: string): string {
+    if (/^[A-Z]:\\?$/i.test(root)) return `${root.slice(0, 2)}\\Stream2ShortsData`;
+    return root;
+  }
 
   return (
     <main className="space-y-5">
@@ -95,7 +129,56 @@ export default function SettingsPage() {
       </section>
 
       <section className="card space-y-3">
-        <h2 className="font-bold">Storage & projects</h2>
+        <h2 className="font-bold">Storage location</h2>
+        <p className="text-sm text-mute">
+          Where videos, chunks and rendered clips are written on this computer.
+        </p>
+        {storage && (
+          <p className="text-sm">
+            <span className="text-mute">Current: </span>
+            <span className="break-all">{storage.current}</span>
+            {storage.free_gb != null && (
+              <span className="text-mute"> · {storage.free_gb} GB free · via {storage.source}</span>
+            )}
+          </p>
+        )}
+        {storage && (storage.drives?.length ?? 0) > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {storage.drives.map((d) => (
+              <button key={d.path} type="button"
+                      className="btn-ghost !min-h-[40px] !px-3 !py-1 text-xs"
+                      onClick={() => setNewPath(suggestDrive(d.path))}>
+                {d.path} · {d.free_gb} GB free
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+          <div>
+            <label className="label">New storage folder (full path)</label>
+            <input className="input" placeholder="e.g. D:\Stream2ShortsData"
+                   value={newPath} onChange={(e) => setNewPath(e.target.value)} />
+          </div>
+          <button className="btn-lime !px-4" disabled={storageBusy || !newPath.trim()}
+                  onClick={saveStorage}>
+            {storageBusy ? 'Saving…' : 'Use this folder'}
+          </button>
+        </div>
+        <label className="flex items-center gap-2 text-sm text-mute">
+          <input type="checkbox" checked={moveData} onChange={(e) => setMoveData(e.target.checked)} />
+          Copy existing data (projects, sources, clips, database) to the new folder
+        </label>
+        {storageMsg && (
+          <p className={`text-sm ${storageErr ? 'text-red-400' : 'text-grape2'}`}>{storageMsg}</p>
+        )}
+        <p className="text-xs text-mute">
+          The new location is saved permanently and takes effect after you close both app
+          windows and start the app again. Your old folder is never deleted.
+        </p>
+      </section>
+
+      <section className="card space-y-3">
+        <h2 className="font-bold">Disk cleanup &amp; projects</h2>
         {info && <p className="text-sm text-grape2">{info}</p>}
         <div className="space-y-2">
           {projects.map((p) => (

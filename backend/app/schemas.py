@@ -67,5 +67,11 @@ class SettingsUpdate(BaseModel):
     max_duration_h: Optional[float] = Field(default=None, ge=0.5, le=72.0)
 
 
+class StorageUpdateRequest(BaseModel):
+    """Change where the app stores videos/chunks/exports. Takes effect after restart."""
+    path: str = Field(min_length=2, max_length=300)
+    move_data: bool = False
+
+
 class QCRequest(BaseModel):
     decision: Literal["approve", "veto"]
